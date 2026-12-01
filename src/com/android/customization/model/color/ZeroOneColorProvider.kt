@@ -13,8 +13,8 @@ import com.android.customization.picker.color.shared.model.ColorType
 import com.android.systemui.monet.ColorScheme
 import com.android.themepicker.R
 
-class DerpFestColorProvider(private val context: Context) {
-    fun getDerpFestColors(): List<ColorOptionImpl> {
+class ZeroOneColorProvider(private val context: Context) {
+    fun getZeroOneColors(): List<ColorOptionImpl> {
         val colors = mutableListOf<ColorOptionImpl>()
 
         // Get DerpFest colors from resources

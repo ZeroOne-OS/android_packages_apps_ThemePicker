@@ -17,31 +17,31 @@ class ZeroOneColorProvider(private val context: Context) {
     fun getZeroOneColors(): List<ColorOptionImpl> {
         val colors = mutableListOf<ColorOptionImpl>()
 
-        // Get DerpFest colors from resources
+        // Get ZeroOne colors from resources
         val colorMap =
             listOf(
-                Pair(R.color.derpfest_vader_red, "Vader Red"),
-                Pair(R.color.derpfest_ocean_blue, "Ocean Blue"),
-                Pair(R.color.derpfest_forest_green, "Forest Green"),
-                Pair(R.color.derpfest_sunset_orange, "Sunset Orange"),
-                Pair(R.color.derpfest_purple_haze, "Purple Haze"),
-                Pair(R.color.derpfest_teal_dream, "Teal Dream"),
-                Pair(R.color.derpfest_golden_hour, "Golden Hour"),
-                Pair(R.color.derpfest_midnight_blue, "Midnight Blue"),
-                Pair(R.color.derpfest_rose_gold, "Rose Gold"),
-                Pair(R.color.derpfest_emerald_city, "Emerald City"),
-                Pair(R.color.derpfest_crimson_tide, "Crimson Tide"),
-                Pair(R.color.derpfest_azure_sky, "Azure Sky"),
+                Pair(R.color.zeroone_vader_red, "Vader Red"),
+                Pair(R.color.zeroone_ocean_blue, "Ocean Blue"),
+                Pair(R.color.zeroone_forest_green, "Forest Green"),
+                Pair(R.color.zeroone_sunset_orange, "Sunset Orange"),
+                Pair(R.color.zeroone_purple_haze, "Purple Haze"),
+                Pair(R.color.zeroone_teal_dream, "Teal Dream"),
+                Pair(R.color.zeroone_golden_hour, "Golden Hour"),
+                Pair(R.color.zeroone_midnight_blue, "Midnight Blue"),
+                Pair(R.color.zeroone_rose_gold, "Rose Gold"),
+                Pair(R.color.zeroone_emerald_city, "Emerald City"),
+                Pair(R.color.zeroone_crimson_tide, "Crimson Tide"),
+                Pair(R.color.zeroone_azure_sky, "Azure Sky"),
             )
 
-        // Create color options for each DerpFest color
+        // Create color options for each ZeroOne color
         colorMap.forEachIndexed { index, (colorRes, name) ->
             val color = context.resources.getColor(colorRes, context.theme)
             val builder = ColorOptionImpl.Builder()
             builder.title = name
             builder.seedColor = color
             builder.source = COLOR_SOURCE_PRESET
-            builder.type = ColorType.DERPFEST_COLOR
+            builder.type = ColorType.ZEROONE_COLOR
             builder.style = ThemeStyle.VIBRANT
             builder.index = index + 1
 

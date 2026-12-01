@@ -26,6 +26,6 @@ enum class ColorType {
     /** Preset colors */
     PRESET_COLOR,
 
-    /** DerpFest colors */
-    DERPFEST_COLOR,
+    /** ZeroOne colors */
+    ZEROONE_COLOR,
 }

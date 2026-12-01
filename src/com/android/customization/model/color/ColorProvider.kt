@@ -66,7 +66,7 @@ open class ColorProvider(private val context: Context, stubPackageName: String) 
     private var presetColorBundles: List<ColorOption>? = null
     private var wallpaperColorBundles: List<ColorOption>? = null
     private var homeWallpaperColors: WallpaperColors? = null
-    private val derpFestColorProvider = ZeroOneColorProvider(context)
+    private val zeroOneColorProvider = ZeroOneColorProvider(context)
 
     @ThemeStyle.Type
     val styleList: List<Int> = ColorProviderUtil.getStyleList(isColorPickerUpdateEnabled)
@@ -279,11 +279,11 @@ open class ColorProvider(private val context: Context, stubPackageName: String) 
     private fun buildFinalList(): List<ColorOption> {
         val presetColors = presetColorBundles ?: emptyList()
         val wallpaperColors = wallpaperColorBundles?.toMutableList() ?: mutableListOf()
-        val derpFestColors = derpFestColorProvider.getZeroOneColors()
+        val zeroOneColors = zeroOneColorProvider.getZeroOneColors()
         if (!isColorPickerUpdateEnabled) {
             insertMonochrome(wallpaperColors)
         }
-        return wallpaperColors + presetColors + derpFestColors
+        return wallpaperColors + presetColors + zeroOneColors
     }
 
     private fun insertMonochrome(colorList: MutableList<ColorOption>) {

@@ -243,7 +243,7 @@ constructor(
                 if (
                     colorType != ColorType.WALLPAPER_COLOR &&
                         colorType != ColorType.PRESET_COLOR &&
-                        colorType != ColorType.DERPFEST_COLOR
+                        colorType != ColorType.ZEROONE_COLOR
                 ) {
                     return@mapIndexedNotNull null
                 }
@@ -257,7 +257,7 @@ constructor(
                             context.resources.getString(R.string.wallpaper_color_tab)
                         ColorType.PRESET_COLOR ->
                             context.resources.getString(R.string.preset_color_tab_2)
-                        ColorType.DERPFEST_COLOR ->
+                        ColorType.ZEROONE_COLOR ->
                             context.resources.getString(R.string.preset_color_tab_3)
                         else -> ""
                     }
@@ -269,7 +269,7 @@ constructor(
                                 ColorType.WALLPAPER_COLOR ->
                                     com.android.wallpaper.R.drawable.ic_baseline_wallpaper_24
                                 ColorType.PRESET_COLOR,
-                                ColorType.DERPFEST_COLOR -> R.drawable.ic_colors
+                                ColorType.ZEROONE_COLOR -> R.drawable.ic_colors
                                 else -> 0
                             },
                         contentDescription = Text.Loaded(name),
@@ -291,7 +291,7 @@ constructor(
                 ColorType.WALLPAPER_COLOR ->
                     context.resources.getString(R.string.wallpaper_color_subheader)
                 ColorType.PRESET_COLOR,
-                ColorType.DERPFEST_COLOR ->
+                ColorType.ZEROONE_COLOR ->
                     context.resources.getString(R.string.preset_color_subheader)
                 else -> null
             }

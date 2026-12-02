@@ -6,12 +6,13 @@
 package com.android.customization.picker.udfps
 
 import android.content.Context
-import android.content.pm.PackageManager
+import android.content.res.Configuration
 import android.content.res.Resources
-import android.graphics.drawable.AnimationDrawable
 import android.graphics.drawable.Drawable
+import android.os.Build
 import android.provider.Settings
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -20,6 +21,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -28,6 +30,10 @@ import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.dynamicDarkColorScheme
+import androidx.compose.material3.dynamicLightColorScheme
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -35,13 +41,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.drawable.toBitmap
@@ -49,51 +57,71 @@ import com.android.themepicker.R
 import com.android.wallpaper.R as WallpaperR
 
 @Composable
-fun UdfpsAnimationScreen() {
+internal fun UdfpsWithDynamicTheme(content: @Composable () -> Unit) {
     val context = LocalContext.current
-    val animationPackage = "org.derpfest.overlay.customization.udfps.animations"
+    val uiMode =
+        context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
+    val isDark = uiMode == Configuration.UI_MODE_NIGHT_YES
+    val colorScheme =
+        remember(context, isDark) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                if (isDark) dynamicDarkColorScheme(context)
+                else dynamicLightColorScheme(context)
+            } else {
+                if (isDark) darkColorScheme() else lightColorScheme()
+            }
+        }
+    MaterialTheme(colorScheme = colorScheme, content = content)
+}
 
-    val animationData = remember {
-        loadAnimationData(context, animationPackage)
-    }
+@Composable
+fun UdfpsAnimationScreen() {
+    UdfpsWithDynamicTheme {
+        val context = LocalContext.current
+        val animationPackage = "org.derpfest.overlay.customization.udfps.animations"
 
-    if (animationData == null) {
-        return
-    }
+        val animationData = remember {
+            loadAnimationData(context, animationPackage)
+        }
 
-    val (animations, animationPreviews, animationTitles) = animationData
-    var selectedAnim by remember {
-        mutableIntStateOf(getSelectedAnimation(context, animations.size))
-    }
+        if (animationData == null) {
+            return@UdfpsWithDynamicTheme
+        }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(horizontal = 7.dp)
-    ) {
-        LazyVerticalGrid(
-            columns = GridCells.Fixed(3),
-            contentPadding = PaddingValues(7.dp),
-            horizontalArrangement = Arrangement.spacedBy(7.dp),
-            verticalArrangement = Arrangement.spacedBy(7.dp),
-            modifier = Modifier.fillMaxSize()
+        val (animations, animationPreviews, animationTitles) = animationData
+        var selectedAnim by remember {
+            mutableIntStateOf(getSelectedAnimation(context, animations.size))
+        }
+
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(340.dp)
+                .padding(horizontal = 12.dp)
         ) {
-            itemsIndexed(animations) { index, _ ->
-                val isSelected = selectedAnim == index
-                UdfpsAnimationItem(
-                    context = context,
-                    animationPackage = animationPackage,
-                    previewDrawableName = animationPreviews[index],
-                    animationDrawableName = animations[index],
-                    title = animationTitles[index],
-                    isSelected = isSelected,
-                    onClick = {
-                        if (selectedAnim != index) {
-                            selectedAnim = index
-                            updateAnimationStyle(context, index)
+            LazyVerticalGrid(
+                columns = GridCells.Fixed(3),
+                contentPadding = PaddingValues(vertical = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+                modifier = Modifier.fillMaxSize()
+            ) {
+                itemsIndexed(animations) { index, _ ->
+                    val isSelected = selectedAnim == index
+                    UdfpsAnimationItem(
+                        context = context,
+                        animationPackage = animationPackage,
+                        previewDrawableName = animationPreviews[index],
+                        title = animationTitles[index],
+                        isSelected = isSelected,
+                        onClick = {
+                            if (selectedAnim != index) {
+                                selectedAnim = index
+                                updateAnimationStyle(context, index)
+                            }
                         }
-                    }
-                )
+                    )
+                }
             }
         }
     }
@@ -104,7 +132,6 @@ private fun UdfpsAnimationItem(
     context: Context,
     animationPackage: String,
     previewDrawableName: String,
-    animationDrawableName: String,
     title: String,
     isSelected: Boolean,
     onClick: () -> Unit
@@ -112,29 +139,35 @@ private fun UdfpsAnimationItem(
     val previewDrawable = remember(previewDrawableName, animationPackage) {
         getDrawable(context, animationPackage, previewDrawableName)
     }
+    val tileShape = RoundedCornerShape(dimensionResource(R.dimen.option_tile_radius))
+    val previewPx = with(LocalDensity.current) { 76.dp.roundToPx() }
 
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick),
+            .clip(tileShape)
+            .clickable(onClick = onClick)
+            .padding(vertical = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Box(
             modifier = Modifier
-                .size(100.dp)
+                .size(96.dp)
+                .clip(tileShape)
+                .background(MaterialTheme.colorScheme.surfaceContainerHigh)
                 .then(
                     if (isSelected) Modifier.border(
                         3.dp,
                         MaterialTheme.colorScheme.primary,
-                        RoundedCornerShape(dimensionResource(R.dimen.option_tile_radius))
+                        tileShape
                     ) else Modifier
                 )
                 .padding(10.dp),
             contentAlignment = Alignment.Center
         ) {
             previewDrawable?.let { drawable ->
-                val bitmap = remember(drawable) {
-                    drawable.toBitmap(80, 80)
+                val bitmap = remember(drawable, previewPx) {
+                    drawable.toBitmap(previewPx, previewPx)
                 }
                 Image(
                     bitmap = bitmap.asImageBitmap(),
@@ -147,13 +180,15 @@ private fun UdfpsAnimationItem(
 
         Text(
             text = title,
-            style = MaterialTheme.typography.bodyMedium,
+            style = MaterialTheme.typography.labelMedium,
             color = Color(
                 ContextCompat.getColor(context, WallpaperR.color.system_on_surface)
                     .toLong() and 0xFFFFFFFFL
             ),
             textAlign = TextAlign.Center,
-            modifier = Modifier.padding(top = 8.dp)
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(top = 6.dp)
         )
     }
 }
@@ -198,17 +233,13 @@ private fun getDrawable(
     animationPackage: String,
     drawableName: String
 ): Drawable? {
+    if (drawableName.isBlank() || drawableName == "none") return null
     return try {
         val pm = context.packageManager
         val resources: Resources = pm.getResourcesForApplication(animationPackage)
-        resources.getDrawable(
-            resources.getIdentifier(
-                drawableName,
-                "drawable",
-                animationPackage
-            ),
-            null
-        )
+        val resId = resources.getIdentifier(drawableName, "drawable", animationPackage)
+        if (resId == 0) return null
+        resources.getDrawable(resId, null)
     } catch (e: Exception) {
         e.printStackTrace()
         null

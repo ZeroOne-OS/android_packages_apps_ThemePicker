@@ -11,6 +11,7 @@ import android.content.res.Resources
 import android.graphics.drawable.Drawable
 import android.provider.Settings
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -19,6 +20,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -33,9 +35,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.drawable.toBitmap
@@ -43,47 +47,50 @@ import com.android.themepicker.R
 
 @Composable
 fun UdfpsIconScreen() {
-    val context = LocalContext.current
-    val iconPackage = "org.derpfest.udfps.icons"
+    UdfpsWithDynamicTheme {
+        val context = LocalContext.current
+        val iconPackage = "org.derpfest.udfps.icons"
 
-    val icons = remember {
-        loadIconList(context, iconPackage)
-    }
+        val icons = remember {
+            loadIconList(context, iconPackage)
+        }
 
-    if (icons == null || icons.isEmpty()) {
-        return
-    }
+        if (icons == null || icons.isEmpty()) {
+            return@UdfpsWithDynamicTheme
+        }
 
-    var selectedIcon by remember {
-        mutableIntStateOf(getSelectedIcon(context))
-    }
+        var selectedIcon by remember {
+            mutableIntStateOf(getSelectedIcon(context))
+        }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(horizontal = 7.dp)
-    ) {
-        LazyVerticalGrid(
-            columns = GridCells.Fixed(3),
-            contentPadding = PaddingValues(7.dp),
-            horizontalArrangement = Arrangement.spacedBy(7.dp),
-            verticalArrangement = Arrangement.spacedBy(7.dp),
-            modifier = Modifier.fillMaxSize()
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(340.dp)
+                .padding(horizontal = 12.dp)
         ) {
-            itemsIndexed(icons) { index, iconName ->
-                val isSelected = selectedIcon == index
-                UdfpsIconItem(
-                    context = context,
-                    iconPackage = iconPackage,
-                    iconName = iconName,
-                    isSelected = isSelected,
-                    onClick = {
-                        if (selectedIcon != index) {
-                            selectedIcon = index
-                            updateIconStyle(context, index)
+            LazyVerticalGrid(
+                columns = GridCells.Fixed(3),
+                contentPadding = PaddingValues(vertical = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+                modifier = Modifier.fillMaxSize()
+            ) {
+                itemsIndexed(icons) { index, iconName ->
+                    val isSelected = selectedIcon == index
+                    UdfpsIconItem(
+                        context = context,
+                        iconPackage = iconPackage,
+                        iconName = iconName,
+                        isSelected = isSelected,
+                        onClick = {
+                            if (selectedIcon != index) {
+                                selectedIcon = index
+                                updateIconStyle(context, index)
+                            }
                         }
-                    }
-                )
+                    )
+                }
             }
         }
     }
@@ -100,25 +107,29 @@ private fun UdfpsIconItem(
     val iconDrawable = remember(iconName, iconPackage) {
         getDrawable(context, iconPackage, iconName)
     }
+    val tileShape = RoundedCornerShape(dimensionResource(R.dimen.option_tile_radius))
+    val iconPx = with(LocalDensity.current) { 56.dp.roundToPx() }
 
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .size(100.dp)
+            .size(96.dp)
+            .clip(tileShape)
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
             .then(
                 if (isSelected) Modifier.border(
                     3.dp,
                     MaterialTheme.colorScheme.primary,
-                    RoundedCornerShape(dimensionResource(R.dimen.option_tile_radius))
+                    tileShape
                 ) else Modifier
             )
-            .padding(20.dp)
-            .clickable(onClick = onClick),
+            .clickable(onClick = onClick)
+            .padding(18.dp),
         contentAlignment = Alignment.Center
     ) {
         iconDrawable?.let { drawable ->
-            val bitmap = remember(drawable) {
-                drawable.toBitmap(60, 60)
+            val bitmap = remember(drawable, iconPx) {
+                drawable.toBitmap(iconPx, iconPx)
             }
             Image(
                 bitmap = bitmap.asImageBitmap(),

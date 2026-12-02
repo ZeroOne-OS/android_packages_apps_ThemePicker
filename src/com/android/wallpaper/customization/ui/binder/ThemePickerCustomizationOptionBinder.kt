@@ -59,6 +59,8 @@ import com.android.customization.picker.icon.ui.util.IconStyleViewUtil
 import com.android.customization.picker.quickaffordance.ui.binder.ShortcutFloatingSheetBinder
 import com.android.customization.picker.quickaffordance.ui.compose.ShortcutsFloatingSheet
 import com.android.customization.picker.settings.ui.binder.ColorContrastSectionViewBinder2
+import com.android.customization.picker.udfps.UdfpsAnimationScreen
+import com.android.customization.picker.udfps.UdfpsIconScreen
 import com.android.systemui.plugins.keyguard.ui.clocks.ClockAxisStyle
 import com.android.themepicker.R
 import com.android.wallpaper.config.BaseFlags
@@ -766,13 +768,38 @@ constructor(private val defaultCustomizationOptionsBinder: DefaultCustomizationO
                 )
             }
         customizationOptionFloatingSheetViewMap?.get(HOME_FONT)?.let { view ->
-            (view as ComposeView).setContent {
-                FontSectionScreen(
-                    viewModel = optionsViewModel.fontPickerViewModel,
-                    isDark = isSystemInDarkTheme(),
+            (view as ComposeView).apply {
+                setViewCompositionStrategy(
+                    ViewCompositionStrategy.DisposeOnLifecycleDestroyed(lifecycleOwner)
                 )
+                setContent {
+                    FontSectionScreen(
+                        viewModel = optionsViewModel.fontPickerViewModel,
+                        isDark = isSystemInDarkTheme(),
+                    )
+                }
             }
         }
+        customizationOptionFloatingSheetViewMap
+            ?.get(ThemePickerLockCustomizationOption.UDFPS_ANIMATION)
+            ?.let { view ->
+                (view as ComposeView).apply {
+                    setViewCompositionStrategy(
+                        ViewCompositionStrategy.DisposeOnLifecycleDestroyed(lifecycleOwner)
+                    )
+                    setContent { UdfpsAnimationScreen() }
+                }
+            }
+        customizationOptionFloatingSheetViewMap
+            ?.get(ThemePickerLockCustomizationOption.UDFPS_ICON)
+            ?.let { view ->
+                (view as ComposeView).apply {
+                    setViewCompositionStrategy(
+                        ViewCompositionStrategy.DisposeOnLifecycleDestroyed(lifecycleOwner)
+                    )
+                    setContent { UdfpsIconScreen() }
+                }
+            }
         if (isComposeRefactorEnabled) {
             customizationOptionFloatingSheetViewMap
                 ?.get(ThemePickerLockCustomizationOption.SHORTCUTS)

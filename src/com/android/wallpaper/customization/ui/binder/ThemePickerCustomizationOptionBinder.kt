@@ -22,8 +22,12 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.Configuration
+import android.database.ContentObserver
 import android.graphics.drawable.AdaptiveIconDrawable
+import android.os.Handler
+import android.os.Looper
 import android.provider.Settings
+import org.json.JSONObject
 import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageView
@@ -228,6 +232,82 @@ constructor(private val defaultCustomizationOptionsBinder: DefaultCustomizationO
             )
         }
 
+        val optionLockStudio: View =
+            lockScreenCustomizationOptionEntries
+                .first { it.first == ThemePickerLockCustomizationOption.LOCK_STUDIO }
+                .second
+        val optionLockStudioDescription: TextView =
+            optionLockStudio.requireViewById(R.id.option_entry_description)
+        val optionLockStudioIcon: ImageView =
+            optionLockStudio.requireViewById(R.id.option_entry_icon)
+
+        fun refreshLockStudioStatus() {
+            val raw = runCatching {
+                Settings.Secure.getString(
+                    view.context.contentResolver,
+                    "zeroone_lock_studio_config",
+                )
+            }.getOrNull()
+            val summary = runCatching {
+                if (raw.isNullOrBlank()) null
+                else {
+                    val j = JSONObject(raw)
+                    if (!j.optBoolean("enabled", false)) null
+                    else {
+                        val name = j.optString("presetName", "Custom")
+                        val depth = if (j.optBoolean("depthEnabled", false)) " · 3D Depth" else ""
+                        "Active · $name$depth"
+                    }
+                }
+            }.getOrNull()
+            optionLockStudioDescription.text =
+                summary ?: view.context.getString(R.string.lock_studio_entry_description)
+        }
+        refreshLockStudioStatus()
+
+        val lockStudioObserver =
+            object : ContentObserver(Handler(Looper.getMainLooper())) {
+                override fun onChange(selfChange: Boolean) {
+                    refreshLockStudioStatus()
+                }
+            }
+        runCatching {
+            view.context.contentResolver.registerContentObserver(
+                Settings.Secure.getUriFor("zeroone_lock_studio_config"),
+                false,
+                lockStudioObserver,
+            )
+        }
+        lifecycleOwner.lifecycle.addObserver(
+            object : DefaultLifecycleObserver {
+                override fun onResume(owner: LifecycleOwner) {
+                    refreshLockStudioStatus()
+                }
+
+                override fun onDestroy(owner: LifecycleOwner) {
+                    runCatching {
+                        view.context.contentResolver.unregisterContentObserver(lockStudioObserver)
+                    }
+                    owner.lifecycle.removeObserver(this)
+                }
+            }
+        )
+
+        optionLockStudio.setOnClickListener {
+            val intent =
+                Intent("org.zeroone.hub.OPEN")
+                    .setPackage("com.android.settings")
+                    .putExtra("org.zeroone.hub.extra.PAGE", "lock_studio")
+            runCatching { view.context.startActivity(intent) }
+                .onFailure {
+                    Toast.makeText(
+                        view.context,
+                        R.string.lock_studio_entry_title,
+                        Toast.LENGTH_SHORT,
+                    ).show()
+                }
+        }
+
         val optionClock: View =
             lockScreenCustomizationOptionEntries
                 .first { it.first == ThemePickerLockCustomizationOption.CLOCK }
@@ -355,6 +435,7 @@ constructor(private val defaultCustomizationOptionsBinder: DefaultCustomizationO
 
         ColorUpdateBinder.bind(
             setColor = { color ->
+                optionLockStudioIcon.setColorFilter(color)
                 optionClockIcon.setColorFilter(color)
                 if (isKeyguardQuickAffordanceEnabled) {
                     optionShortcutIcon1?.setColorFilter(color)

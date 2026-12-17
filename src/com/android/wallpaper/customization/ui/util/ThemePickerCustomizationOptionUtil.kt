@@ -32,6 +32,7 @@ constructor(private val defaultCustomizationOptionUtil: DefaultCustomizationOpti
     CustomizationOptionUtil {
 
     enum class ThemePickerLockCustomizationOption : CustomizationOption {
+        LOCK_STUDIO,
         CLOCK,
         SHORTCUTS,
         UDFPS_ANIMATION,

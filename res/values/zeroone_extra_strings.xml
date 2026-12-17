@@ -21,4 +21,8 @@
 
     <!-- Label for the buttons to change the clock style. [CHAR LIMIT=32] -->
     <string name="clock_style_title">Clock style</string>
+
+    <!-- Zero Lock Studio seamless entry in Wallpaper & Style -->
+    <string name="lock_studio_entry_title">Zero Lock Studio</string>
+    <string name="lock_studio_entry_description">Custom clocks, 3D AI depth &amp; backdrop art</string>
 </resources>

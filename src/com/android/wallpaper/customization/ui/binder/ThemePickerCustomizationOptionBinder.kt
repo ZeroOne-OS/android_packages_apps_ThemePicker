@@ -242,6 +242,16 @@ constructor(private val defaultCustomizationOptionsBinder: DefaultCustomizationO
             optionLockStudio.requireViewById(R.id.option_entry_icon)
 
         fun refreshLockStudioStatus() {
+            val clockRaw = runCatching {
+                Settings.Secure.getString(
+                    view.context.contentResolver,
+                    Settings.Secure.LOCK_SCREEN_CUSTOM_CLOCK_FACE,
+                )
+            }.getOrNull()
+            val activeClockId = runCatching {
+                if (clockRaw.isNullOrBlank()) null
+                else JSONObject(clockRaw).optString("clockId", "").ifBlank { null }
+            }.getOrNull()
             val raw = runCatching {
                 Settings.Secure.getString(
                     view.context.contentResolver,
@@ -249,15 +259,14 @@ constructor(private val defaultCustomizationOptionsBinder: DefaultCustomizationO
                 )
             }.getOrNull()
             val summary = runCatching {
-                if (raw.isNullOrBlank()) null
+                val isSelected = activeClockId == "ZEROONE_LOCK_STUDIO"
+                val j = if (!raw.isNullOrBlank()) JSONObject(raw) else null
+                val enabled = if (activeClockId != null) isSelected else (j?.optBoolean("enabled", false) == true)
+                if (!enabled) null
                 else {
-                    val j = JSONObject(raw)
-                    if (!j.optBoolean("enabled", false)) null
-                    else {
-                        val name = j.optString("presetName", "Custom")
-                        val depth = if (j.optBoolean("depthEnabled", false)) " · 3D Depth" else ""
-                        "Active · $name$depth"
-                    }
+                    val name = j?.optString("presetName", "Custom") ?: "Liquid Glass 0ne"
+                    val depth = if (j?.optBoolean("depthEnabled", false) == true) " · 3D Depth" else ""
+                    "Active · $name$depth"
                 }
             }.getOrNull()
             optionLockStudioDescription.text =
@@ -274,6 +283,11 @@ constructor(private val defaultCustomizationOptionsBinder: DefaultCustomizationO
         runCatching {
             view.context.contentResolver.registerContentObserver(
                 Settings.Secure.getUriFor("zeroone_lock_studio_config"),
+                false,
+                lockStudioObserver,
+            )
+            view.context.contentResolver.registerContentObserver(
+                Settings.Secure.getUriFor(Settings.Secure.LOCK_SCREEN_CUSTOM_CLOCK_FACE),
                 false,
                 lockStudioObserver,
             )

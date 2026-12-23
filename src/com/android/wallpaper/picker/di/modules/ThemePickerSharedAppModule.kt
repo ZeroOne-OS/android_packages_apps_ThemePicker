@@ -17,6 +17,8 @@
 package com.android.wallpaper.picker.di.modules
 
 import android.content.Context
+import com.android.customization.model.ResourcesApkProviderImpl
+import com.android.customization.model.color.ColorProvider
 import com.android.customization.model.font.FontManager
 import com.android.customization.model.grid.DefaultShapeGridManager
 import com.android.customization.model.grid.ShapeGridManager
@@ -27,6 +29,7 @@ import com.android.customization.module.logging.SysUiStatsLoggerFactory
 import com.android.customization.module.logging.SysUiStatsLoggerFactoryImpl
 import com.android.customization.picker.mode.shared.util.DarkModeUtil
 import com.android.customization.picker.mode.shared.util.DarkModeUtilImpl
+import com.android.themepicker.R
 import dagger.Binds
 import dagger.Module
 import dagger.Provides
@@ -58,6 +61,19 @@ abstract class ThemePickerSharedAppModule {
         @Singleton
         fun provideFontManager(@ApplicationContext context: Context): FontManager {
             return FontManager.getInstance(context, OverlayManagerCompat(context))
+        }
+
+        @Provides
+        @Singleton
+        fun provideColorProvider(@ApplicationContext context: Context): ColorProvider {
+            return ColorProvider(
+                context = context,
+                resourcesApkProvider =
+                    ResourcesApkProviderImpl(
+                        context,
+                        context.getString(R.string.themes_stub_package),
+                    ),
+            )
         }
     }
 }

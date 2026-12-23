@@ -23,6 +23,8 @@ import com.android.customization.module.DefaultCustomizationPreferences
 import com.android.customization.module.ThemePickerInjector
 import com.android.customization.module.logging.ThemesUserEventLogger
 import com.android.customization.module.logging.ThemesUserEventLoggerImpl
+import com.android.customization.packtheme.domain.interactor.DefaultPackThemeInteractor
+import com.android.customization.packtheme.domain.interactor.PackThemeInteractor
 import com.android.customization.picker.clock.ai.ClockStyleViewUtil
 import com.android.customization.picker.clock.ai.DefaultClockStyleViewUtil
 import com.android.customization.picker.clock.data.repository.ClockPickerRepository
@@ -40,6 +42,8 @@ import com.android.systemui.shared.customization.data.content.CustomizationProvi
 import com.android.systemui.shared.settings.data.repository.SecureSettingsRepository
 import com.android.systemui.shared.settings.data.repository.SystemSettingsRepository
 import com.android.wallpaper.config.BaseFlags
+import com.android.wallpaper.config.DefaultDirectSetWallpaperUtils
+import com.android.wallpaper.config.DirectSetWallpaperUtils
 import com.android.wallpaper.customization.ui.binder.ThemePickerCustomizationOptionsBinder
 import com.android.wallpaper.customization.ui.binder.ThemePickerToolbarBinder
 import com.android.wallpaper.customization.ui.util.ThemePickerCustomizationOptionUtil
@@ -75,6 +79,8 @@ import com.android.wallpaper.picker.common.preview.ui.binder.ThemePickerWorkspac
 import com.android.wallpaper.picker.common.preview.ui.binder.ThemePickerWorkspaceCallbackBinder
 import com.android.wallpaper.picker.common.preview.ui.binder.WorkspaceBinder
 import com.android.wallpaper.picker.common.preview.ui.binder.WorkspaceCallbackBinder
+import com.android.wallpaper.picker.customization.data.content.DefaultPromotionUtil
+import com.android.wallpaper.picker.customization.data.content.PromotionUtil
 import com.android.wallpaper.picker.customization.ui.binder.CustomizationOptionsBinder
 import com.android.wallpaper.picker.customization.ui.binder.DefaultPackThemeSuggestedEntryBinder
 import com.android.wallpaper.picker.customization.ui.binder.PackThemeSuggestedEntryBinder
@@ -82,8 +88,6 @@ import com.android.wallpaper.picker.customization.ui.binder.ToolbarBinder
 import com.android.wallpaper.picker.customization.ui.util.CustomizationOptionUtil
 import com.android.wallpaper.picker.di.modules.BackgroundDispatcher
 import com.android.wallpaper.picker.di.modules.MainDispatcher
-import com.android.wallpaper.picker.domain.interactor.PackThemeInteractor
-import com.android.wallpaper.picker.domain.interactor.implementations.ThemePickerPackThemeInteractor
 import com.android.wallpaper.picker.preview.ui.binder.ApplyWallpaperOptionsProvider
 import com.android.wallpaper.picker.preview.ui.binder.DefaultApplyWallpaperOptionsProvider
 import com.android.wallpaper.picker.preview.ui.util.DefaultImageEffectDialogUtil
@@ -92,7 +96,9 @@ import com.android.wallpaper.picker.wallpapers.data.repository.DefaultRotationIn
 import com.android.wallpaper.picker.wallpapers.data.repository.RotationInitializerFactory
 import com.android.wallpaper.settings.data.repository.SecureSettingsRepositoryImpl
 import com.android.wallpaper.settings.data.repository.SystemSettingsRepositoryImpl
+import com.android.wallpaper.util.DefaultWallpaperAnalysisHelper
 import com.android.wallpaper.util.DefaultWallpaperModelConversionHelper
+import com.android.wallpaper.util.WallpaperAnalysisHelper
 import com.android.wallpaper.util.WallpaperModelConversionHelper
 import com.android.wallpaper.util.converter.DefaultWallpaperModelFactory
 import com.android.wallpaper.util.converter.WallpaperModelFactory
@@ -109,6 +115,12 @@ import kotlinx.coroutines.CoroutineScope
 @Module
 @InstallIn(SingletonComponent::class)
 abstract class ThemePickerAppModule {
+
+    @Binds
+    @Singleton
+    abstract fun bindWallpaperAnalysisHelper(
+        impl: DefaultWallpaperAnalysisHelper
+    ): WallpaperAnalysisHelper
 
     @Binds @Singleton abstract fun bindBannerProvider(impl: DefaultBannerProvider): BannerProvider
 
@@ -188,6 +200,12 @@ abstract class ThemePickerAppModule {
 
     @Binds
     @Singleton
+    abstract fun bindDirectSetWallpaperUtils(
+        impl: DefaultDirectSetWallpaperUtils
+    ): DirectSetWallpaperUtils
+
+    @Binds
+    @Singleton
     abstract fun bindGoogleCategoryInteractor(impl: CategoryInteractorImpl): CategoryInteractor
 
     @Binds
@@ -204,7 +222,7 @@ abstract class ThemePickerAppModule {
 
     @Binds
     @Singleton
-    abstract fun bindPackThemeInteractor(impl: ThemePickerPackThemeInteractor): PackThemeInteractor
+    abstract fun bindPackThemeInteractor(impl: DefaultPackThemeInteractor): PackThemeInteractor
 
     @Binds
     @Singleton
@@ -277,6 +295,8 @@ abstract class ThemePickerAppModule {
     abstract fun bindThirdPartyLiveWallpaperModelFactory(
         impl: DefaultThirdPartyLiveWallpaperModelFactory
     ): ThirdPartyLiveWallpaperModelFactory
+
+    @Binds @Singleton abstract fun bindPromotionUtil(impl: DefaultPromotionUtil): PromotionUtil
 
     @Binds
     @Singleton

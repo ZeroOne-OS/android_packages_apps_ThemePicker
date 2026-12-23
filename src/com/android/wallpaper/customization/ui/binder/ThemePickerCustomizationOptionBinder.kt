@@ -23,7 +23,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.database.ContentObserver
-import android.graphics.drawable.AdaptiveIconDrawable
+import android.graphics.drawable.GradientDrawable
 import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
@@ -33,9 +33,18 @@ import android.view.ViewGroup
 import android.widget.ImageView
 import android.widget.TextView
 import android.widget.Toast
+import androidx.activity.result.ActivityResultLauncher
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.ViewCompositionStrategy
+import androidx.compose.ui.unit.dp
 import androidx.constraintlayout.widget.ConstraintSet
 import androidx.core.graphics.drawable.DrawableCompat
 import androidx.core.net.toUri
@@ -43,28 +52,33 @@ import androidx.core.view.isVisible
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import com.android.customization.model.color.ColorOptionImpl
 import com.android.customization.picker.clock.ui.binder.ClockFloatingSheetBinder
+import com.android.customization.picker.clock.ui.binder.ClockFloatingSheetBinder.ClockFloatingSheetBinding
 import com.android.customization.picker.clock.ui.view.ClockConstraintLayoutHostView
 import com.android.customization.picker.clock.ui.view.ClockConstraintLayoutHostView.Companion.addClockViews
 import com.android.customization.picker.clock.ui.view.ClockViewFactory
 import com.android.customization.picker.color.ui.binder.ColorOptionIconBinder
 import com.android.customization.picker.color.ui.binder.ColorsFloatingSheetBinder
 import com.android.customization.picker.color.ui.compose.ColorFloatingSheet
+import com.android.customization.picker.color.ui.compose.ColorSeedOption
+import com.android.customization.picker.color.ui.compose.GradientOption
 import com.android.customization.picker.color.ui.view.ColorOptionIconView
 import com.android.customization.picker.color.ui.viewmodel.ColorOptionIconViewModel
 import com.android.customization.picker.font.ui.view.FontSectionScreen
 import com.android.customization.picker.grid.ui.binder.GridFloatingSheetBinder
 import com.android.customization.picker.icon.ui.binder.AppIconFloatingSheetBinder
-import com.android.customization.picker.icon.ui.binder.ShapeIconViewBinder
+import com.android.customization.picker.icon.ui.binder.AppIconFloatingSheetBinder.AppIconFloatingSheetBinding
 import com.android.customization.picker.icon.ui.util.IconStyleViewUtil
 import com.android.customization.picker.quickaffordance.ui.binder.ShortcutFloatingSheetBinder
 import com.android.customization.picker.quickaffordance.ui.compose.ShortcutsFloatingSheet
 import com.android.customization.picker.settings.ui.binder.ColorContrastSectionViewBinder2
 import com.android.customization.picker.udfps.UdfpsAnimationScreen
 import com.android.customization.picker.udfps.UdfpsIconScreen
+import com.android.systemui.monet.ColorScheme
 import com.android.systemui.plugins.keyguard.ui.clocks.ClockAxisStyle
 import com.android.themepicker.R
 import com.android.wallpaper.config.BaseFlags
@@ -73,10 +87,12 @@ import com.android.wallpaper.customization.ui.util.ThemePickerCustomizationOptio
 import com.android.wallpaper.customization.ui.util.ThemePickerCustomizationOptionUtil.ThemePickerHomeCustomizationOption.FONT as HOME_FONT
 import com.android.wallpaper.customization.ui.viewmodel.ThemePickerCustomizationOptionsData
 import com.android.wallpaper.customization.ui.viewmodel.ThemePickerCustomizationOptionsViewModel
+import com.android.wallpaper.model.Screen
 import com.android.wallpaper.picker.common.icon.ui.viewbinder.IconViewBinder
 import com.android.wallpaper.picker.common.text.ui.viewbinder.TextViewBinder
 import com.android.wallpaper.picker.customization.ui.binder.ColorUpdateBinder
 import com.android.wallpaper.picker.customization.ui.binder.CustomizationOptionsBinder
+import com.android.wallpaper.picker.customization.ui.binder.CustomizationOptionsBinder.CustomizationOptionsBinding
 import com.android.wallpaper.picker.customization.ui.binder.DefaultCustomizationOptionsBinder
 import com.android.wallpaper.picker.customization.ui.util.CustomizationOptionUtil.CustomizationOption
 import com.android.wallpaper.picker.customization.ui.util.ViewAlphaAnimator.animateToAlpha
@@ -105,6 +121,9 @@ class ThemePickerCustomizationOptionsBinder
 constructor(private val defaultCustomizationOptionsBinder: DefaultCustomizationOptionsBinder) :
     CustomizationOptionsBinder {
 
+    var clockFloatingSheetBinding: ClockFloatingSheetBinding? = null
+    var appIconFloatingSheetBinding: AppIconFloatingSheetBinding? = null
+
     @OptIn(FlowPreview::class)
     override fun bind(
         customizationOptionsData: CustomizationOptionsData,
@@ -115,29 +134,36 @@ constructor(private val defaultCustomizationOptionsBinder: DefaultCustomizationO
         viewModel: CustomizationPickerViewModel2,
         colorUpdateViewModel: ColorUpdateViewModel,
         lifecycleOwner: LifecycleOwner,
+        navigateToWallpaperCategoriesScreen: (screen: Screen) -> Unit,
         navigateToMoreLockScreenSettingsActivity: () -> Unit,
         navigateToColorContrastSettingsActivity: () -> Unit,
         navigateToLockScreenNotificationsSettingsActivity: () -> Unit,
         navigateToPackThemeActivity: (Intent) -> Unit,
         navigateToScreenSaverSettingsActivity: () -> Unit,
         iconStyleViewUtil: IconStyleViewUtil,
-    ) {
-        defaultCustomizationOptionsBinder.bind(
-            customizationOptionsData,
-            view,
-            lockScreenCustomizationOptionEntries,
-            homeScreenCustomizationOptionEntries,
-            customizationOptionFloatingSheetViewMap,
-            viewModel,
-            colorUpdateViewModel,
-            lifecycleOwner,
-            navigateToMoreLockScreenSettingsActivity,
-            navigateToColorContrastSettingsActivity,
-            navigateToLockScreenNotificationsSettingsActivity,
-            navigateToPackThemeActivity,
-            navigateToScreenSaverSettingsActivity,
-            iconStyleViewUtil,
-        )
+        clockEditorlauncher: ActivityResultLauncher<Intent>?,
+        quickAffordancePickerLauncher: ActivityResultLauncher<Intent>?,
+    ): CustomizationOptionsBinding {
+        val defaultCustomizationOptionsBinding =
+            defaultCustomizationOptionsBinder.bind(
+                customizationOptionsData,
+                view,
+                lockScreenCustomizationOptionEntries,
+                homeScreenCustomizationOptionEntries,
+                customizationOptionFloatingSheetViewMap,
+                viewModel,
+                colorUpdateViewModel,
+                lifecycleOwner,
+                navigateToWallpaperCategoriesScreen,
+                navigateToMoreLockScreenSettingsActivity,
+                navigateToColorContrastSettingsActivity,
+                navigateToLockScreenNotificationsSettingsActivity,
+                navigateToPackThemeActivity,
+                navigateToScreenSaverSettingsActivity,
+                iconStyleViewUtil,
+                clockEditorlauncher,
+                quickAffordancePickerLauncher,
+            )
 
         customizationOptionsData as ThemePickerCustomizationOptionsData
 
@@ -227,6 +253,25 @@ constructor(private val defaultCustomizationOptionsBinder: DefaultCustomizationO
                     view.findViewById<TextView>(R.id.option_entry_description)?.setTextColor(color)
                 },
                 color = colorUpdateViewModel.colorOnSurfaceVariant,
+                shouldAnimate = isOnMainScreen,
+                lifecycleOwner = lifecycleOwner,
+            )
+            ColorUpdateBinder.bind(
+                setColor = { color ->
+                    view
+                        .findViewById<TextView>(R.id.option_entry_new_chip)
+                        ?.let { it.background as? GradientDrawable }
+                        ?.setColor(color)
+                },
+                color = colorUpdateViewModel.colorSecondary,
+                shouldAnimate = isOnMainScreen,
+                lifecycleOwner = lifecycleOwner,
+            )
+            ColorUpdateBinder.bind(
+                setColor = { color ->
+                    view.findViewById<TextView>(R.id.option_entry_new_chip)?.setTextColor(color)
+                },
+                color = colorUpdateViewModel.colorOnSecondary,
                 shouldAnimate = isOnMainScreen,
                 lifecycleOwner = lifecycleOwner,
             )
@@ -327,6 +372,7 @@ constructor(private val defaultCustomizationOptionsBinder: DefaultCustomizationO
                 .first { it.first == ThemePickerLockCustomizationOption.CLOCK }
                 .second
         val optionClockIcon: ImageView = optionClock.requireViewById(R.id.option_entry_icon)
+        val optionClockNewLabel: View = optionClock.requireViewById(R.id.option_entry_new_chip)
         val optionHomeFont: View =
             homeScreenCustomizationOptionEntries.first { it.first == HOME_FONT }.second
         val optionHomeFontDescription: TextView =
@@ -378,6 +424,8 @@ constructor(private val defaultCustomizationOptionsBinder: DefaultCustomizationO
         var optionPackThemeIconLock: ImageView? = null
         var optionPackThemeIconHomeDefault: ImageView? = null
         var optionPackThemeIconLockDefault: ImageView? = null
+        var optionPackThemeHomeNewLabel: View? = null
+        var optionPackThemeLockNewLabel: View? = null
         var optionPackThemeHome: View? = null
         var optionPackThemeLock: View? = null
         if (BaseFlags.get(view.context).isPackThemeEnabled() && showPackEntry) {
@@ -388,6 +436,8 @@ constructor(private val defaultCustomizationOptionsBinder: DefaultCustomizationO
             optionPackThemeIconHomeDefault =
                 optionPackThemeHome.requireViewById(R.id.option_entry_icon_default)
             optionPackThemeIconHome = optionPackThemeHome.requireViewById(R.id.option_entry_icon)
+            optionPackThemeHomeNewLabel =
+                optionPackThemeHome.requireViewById(R.id.option_entry_new_chip)
 
             optionPackThemeLock =
                 lockScreenCustomizationOptionEntries
@@ -396,6 +446,8 @@ constructor(private val defaultCustomizationOptionsBinder: DefaultCustomizationO
             optionPackThemeIconLockDefault =
                 optionPackThemeLock.requireViewById(R.id.option_entry_icon_default)
             optionPackThemeIconLock = optionPackThemeLock.requireViewById(R.id.option_entry_icon)
+            optionPackThemeLockNewLabel =
+                optionPackThemeLock.requireViewById(R.id.option_entry_new_chip)
         }
 
         if (BaseFlags.get(view.context).shouldShowDesktopUi(view.context)) {
@@ -416,6 +468,56 @@ constructor(private val defaultCustomizationOptionsBinder: DefaultCustomizationO
             } else null
         val optionColorsIcon: ColorOptionIconView? =
             optionColors?.requireViewById(R.id.option_entry_icon)
+        val optionColorsIconCompose: ComposeView? =
+            optionColors?.requireViewById(R.id.option_entry_icon_compose)
+        val optionColorsNewLabel: View? = optionColors?.findViewById(R.id.option_entry_new_chip)
+        if (customizationOptionsData.isColorCustomizationAvailable && isColorPickerUpdateEnabled) {
+            optionColorsIconCompose?.apply {
+                visibility = View.VISIBLE
+                setContent {
+                    val colorOption by
+                        optionsViewModel.colorPickerViewModel2.selectedColorOption
+                            .collectAsStateWithLifecycle(initialValue = null)
+                    val style by
+                        optionsViewModel.colorPickerViewModel2.selectedStyle
+                            .collectAsStateWithLifecycle(initialValue = null)
+                    val styleOptions = optionsViewModel.colorPickerViewModel2.styleOptions
+                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        colorOption?.let { color ->
+                            style?.let {
+                                val scheme =
+                                    if (!color.seedColors.isNullOrEmpty()) {
+                                        ColorScheme(
+                                                color.seedColors,
+                                                LocalConfiguration.current.isNightModeActive,
+                                                it,
+                                            )
+                                            .materialScheme
+                                    } else null
+                                if (styleOptions.contains(style)) {
+                                    GradientOption(
+                                        modifier = Modifier.size(50.dp),
+                                        isSelected = false,
+                                        scheme = scheme,
+                                        style = it,
+                                    )
+                                } else {
+                                    ColorSeedOption(
+                                        isDarkMode = LocalConfiguration.current.isNightModeActive,
+                                        isSelected = false,
+                                        colorIcon =
+                                            ColorOptionIconViewModel.fromColorOption(
+                                                color as ColorOptionImpl
+                                            ),
+                                        modifier = Modifier.size(50.dp),
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
 
         val optionAppIcons: View? =
             if (customizationOptionsData.isIconCustomizationAvailable) {
@@ -426,6 +528,8 @@ constructor(private val defaultCustomizationOptionsBinder: DefaultCustomizationO
         val optionAppIconsDescription: TextView? =
             optionAppIcons?.requireViewById(R.id.option_entry_description)
         val optionAppIconsIcon: ImageView? = optionAppIcons?.requireViewById(R.id.option_entry_icon)
+        val optionAppIconsNewLabel: View? =
+            optionAppIcons?.requireViewById(R.id.option_entry_new_chip)
 
         var optionGrid: View? = null
         var optionGridDescription: TextView? = null
@@ -471,6 +575,21 @@ constructor(private val defaultCustomizationOptionsBinder: DefaultCustomizationO
         lifecycleOwner.lifecycleScope.launch {
             lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 launch {
+                    optionsViewModel.showNewLabelOptions.collect { options ->
+                        optionPackThemeHomeNewLabel?.isVisible =
+                            options.contains(ThemePickerHomeCustomizationOption.PACK_THEME)
+                        optionPackThemeLockNewLabel?.isVisible =
+                            options.contains(ThemePickerHomeCustomizationOption.PACK_THEME)
+                        optionClockNewLabel.isVisible =
+                            options.contains(ThemePickerLockCustomizationOption.CLOCK)
+                        optionColorsNewLabel?.isVisible =
+                            options.contains(ThemePickerHomeCustomizationOption.COLORS)
+                        optionAppIconsNewLabel?.isVisible =
+                            options.contains(ThemePickerHomeCustomizationOption.APP_ICONS)
+                    }
+                }
+
+                launch {
                     optionsViewModel.onCustomizeClockClicked.collect {
                         optionClock.setOnClickListener { _ -> it?.invoke() }
                     }
@@ -479,6 +598,12 @@ constructor(private val defaultCustomizationOptionsBinder: DefaultCustomizationO
                 launch {
                     optionsViewModel.clockPickerViewModel.selectedClock.collect {
                         optionClockIcon.setImageDrawable(it.thumbnail)
+                    }
+                }
+
+                launch {
+                    optionsViewModel.clockPickerViewModel.clockEditorNavigationRequest.collect {
+                        clockEditorlauncher?.launch(it)
                     }
                 }
 
@@ -554,75 +679,28 @@ constructor(private val defaultCustomizationOptionsBinder: DefaultCustomizationO
 
                     launch {
                         var disposableHandle: DisposableHandle? = null
-                        if (BaseFlags.get(view.context).isExtendibleThemeManager()) {
-                            combine(
-                                    optionsViewModel.appIconPickerViewModel
-                                        .iconStyleAndShapeSummary,
-                                    colorUpdateViewModel.systemColorsUpdated,
-                                ) { summary, _ ->
-                                    summary
-                                }
-                                .collect { summary ->
-                                    disposableHandle?.dispose()
-                                    optionAppIcons?.let { view ->
-                                        disposableHandle =
-                                            iconStyleViewUtil.bindShapeIconPreview(
-                                                view = view,
-                                                iconStyleModel = summary.iconStyleModel,
-                                                shapeIcon = summary.iconShape,
-                                                colorUpdateViewModel = colorUpdateViewModel,
-                                                shouldAnimateColor = isOnMainScreen,
-                                                lifecycleOwner = lifecycleOwner,
-                                            )
-                                    }
-                                    optionAppIconsDescription?.let {
-                                        TextViewBinder.bind(
-                                            view = it,
-                                            viewModel = summary.description,
-                                        )
-                                    }
-                                }
-                        } else {
-                            val previewIconPackageName =
-                                view.context.resources.getString(R.string.camera_package)
-                            combine(
-                                    optionsViewModel.appIconPickerViewModel
-                                        .shapeAndThemedIconSummary,
-                                    colorUpdateViewModel.systemColorsUpdated,
-                                ) { summary, _ ->
-                                    summary
-                                }
-                                .collect { summary ->
-                                    disposableHandle?.dispose()
-                                    summary.iconShape?.let {
-                                        val appIconDrawable =
-                                            ShapeIconViewBinder.loadAppIcon(
-                                                view.context,
-                                                previewIconPackageName,
-                                            )
-                                        disposableHandle =
-                                            optionAppIconsIcon?.let { it1 ->
-                                                ShapeIconViewBinder
-                                                    .bindShapeAndThemedIconPreviewIcon(
-                                                        view = it1,
-                                                        appIconDrawable =
-                                                            appIconDrawable
-                                                                as? AdaptiveIconDrawable,
-                                                        shapeIcon = summary.iconShape,
-                                                        isThemed = summary.isThemed,
-                                                        colorUpdateViewModel = colorUpdateViewModel,
-                                                        shouldAnimateColor = isOnMainScreen,
-                                                        lifecycleOwner = lifecycleOwner,
-                                                    )
-                                            }
-                                    }
-                                    optionAppIconsDescription?.let {
-                                        TextViewBinder.bind(
-                                            view = it,
-                                            viewModel = summary.description,
-                                        )
-                                    }
-                                }
+                        combine(
+                                optionsViewModel.appIconPickerViewModel.iconStyleAndShapeSummary,
+                                colorUpdateViewModel.systemColorsUpdated,
+                            ) { summary, _ ->
+                                summary
+                            }
+                            .collect { summary ->
+                            disposableHandle?.dispose()
+                            optionAppIcons?.let { view ->
+                                disposableHandle =
+                                    iconStyleViewUtil.bindShapeIconPreview(
+                                        view = view,
+                                        iconStyleModel = summary.iconStyleModel,
+                                        shapeIcon = summary.iconShape,
+                                        colorUpdateViewModel = colorUpdateViewModel,
+                                        shouldAnimateColor = isOnMainScreen,
+                                        lifecycleOwner = lifecycleOwner,
+                                    )
+                            }
+                            optionAppIconsDescription?.let {
+                                TextViewBinder.bind(view = it, viewModel = summary.description)
+                            }
                         }
                     }
                 }
@@ -660,24 +738,26 @@ constructor(private val defaultCustomizationOptionsBinder: DefaultCustomizationO
                 }
 
                 if (customizationOptionsData.isColorCustomizationAvailable) {
-                    launch {
-                        var binding: ColorOptionIconBinder.Binding? = null
-                        optionsViewModel.colorPickerViewModel2.selectedColorOption.collect {
-                            colorOption ->
-                            (colorOption as? ColorOptionImpl)?.let {
-                                optionColorsIcon?.let {
-                                    binding?.destroy()
-                                    binding =
-                                        ColorOptionIconBinder.bind(
-                                            view = optionColorsIcon,
-                                            viewModel =
-                                                ColorOptionIconViewModel.fromColorOption(
-                                                    colorOption
-                                                ),
-                                            colorUpdateViewModel = colorUpdateViewModel,
-                                            shouldAnimateColor = isOnMainScreen,
-                                            lifecycleOwner = lifecycleOwner,
-                                        )
+                    if (!isColorPickerUpdateEnabled) {
+                        launch {
+                            var binding: ColorOptionIconBinder.Binding? = null
+                            optionsViewModel.colorPickerViewModel2.selectedColorOption.collect {
+                                colorOption ->
+                                (colorOption as? ColorOptionImpl)?.let {
+                                    optionColorsIcon?.let {
+                                        binding?.destroy()
+                                        binding =
+                                            ColorOptionIconBinder.bind(
+                                                view = optionColorsIcon,
+                                                viewModel =
+                                                    ColorOptionIconViewModel.fromColorOption(
+                                                        colorOption
+                                                    ),
+                                                colorUpdateViewModel = colorUpdateViewModel,
+                                                shouldAnimateColor = isOnMainScreen,
+                                                lifecycleOwner = lifecycleOwner,
+                                            )
+                                    }
                                 }
                             }
                         }
@@ -691,7 +771,8 @@ constructor(private val defaultCustomizationOptionsBinder: DefaultCustomizationO
                                 optionsViewModel.colorPickerViewModel2.selectedColorOption,
                                 optionsViewModel.colorPickerViewModel2.overridingStyle,
                                 optionsViewModel.colorPickerViewModel2.selectedStyle,
-                                optionsViewModel.darkModeViewModel.overridingIsDarkMode,
+                                optionsViewModel.darkModeViewModel
+                                    .overridingAndPreviewingIsDarkMode,
                                 ::Quintuple,
                             )
                             .collect {
@@ -700,29 +781,28 @@ constructor(private val defaultCustomizationOptionsBinder: DefaultCustomizationO
                                     selectedColor,
                                     overridingStyle,
                                     selectedStyle,
-                                    overridingIsDarkMode,
+                                    overridingAndPreviewingIsDarkMode,
                                 ) ->
+                                val (overridingIsDarkMode, previewingIsDarkMode) =
+                                    overridingAndPreviewingIsDarkMode
                                 if (
                                     overridingColor != null ||
                                         overridingStyle != null ||
                                         overridingIsDarkMode != null
                                 ) {
-                                    val previewColorOption = overridingColor ?: selectedColor
-                                    val previewIsDarkMode =
-                                        overridingIsDarkMode
-                                            ?: view.resources.configuration.isNightModeActive
-                                    val previewStyle =
+                                    val previewingColorOption = overridingColor ?: selectedColor
+                                    val previewingStyle =
                                         optionsViewModel.colorPickerViewModel2.getPreviewingStyle(
                                             selectedStyle,
                                             overridingStyle,
                                             selectedColor,
                                             overridingColor,
                                         )
-                                    previewColorOption?.let {
+                                    previewingColorOption?.let {
                                         colorUpdateViewModel.previewColors(
-                                            previewColorOption.seedColor,
-                                            previewStyle ?: previewColorOption.style,
-                                            previewIsDarkMode,
+                                            previewingColorOption.seedColors,
+                                            previewingStyle ?: previewingColorOption.style,
+                                            previewingIsDarkMode,
                                         )
                                     }
                                 } else colorUpdateViewModel.resetPreview()
@@ -801,12 +881,13 @@ constructor(private val defaultCustomizationOptionsBinder: DefaultCustomizationO
                         }
                     }
                     launch {
-                        optionsViewModel.packThemeViewModel.startThemePackActivityIntent.collect {
+                        optionsViewModel.packThemeViewModel.startPackThemeActivityIntent.collect {
                             intent ->
                             if (intent != null) {
                                 optionPackThemeHome?.setOnClickListener {
                                     backgroundScope.launch {
                                         if (isActivityAvailable(view.context, intent)) {
+                                            optionsViewModel.setHasVisitedPackTheme()
                                             navigateToPackThemeActivity.invoke(intent)
                                         } else {
                                             showNoPackThemeIntentErrorMessage(
@@ -820,6 +901,7 @@ constructor(private val defaultCustomizationOptionsBinder: DefaultCustomizationO
                                 optionPackThemeLock?.setOnClickListener {
                                     backgroundScope.launch {
                                         if (isActivityAvailable(view.context, intent)) {
+                                            optionsViewModel.setHasVisitedPackTheme()
                                             navigateToPackThemeActivity.invoke(intent)
                                         } else {
                                             showNoPackThemeIntentErrorMessage(
@@ -855,12 +937,13 @@ constructor(private val defaultCustomizationOptionsBinder: DefaultCustomizationO
         customizationOptionFloatingSheetViewMap
             ?.get(ThemePickerLockCustomizationOption.CLOCK)
             ?.let {
-                ClockFloatingSheetBinder.bind(
-                    it,
-                    optionsViewModel,
-                    colorUpdateViewModel,
-                    lifecycleOwner,
-                )
+                clockFloatingSheetBinding =
+                    ClockFloatingSheetBinder.bind(
+                        it,
+                        optionsViewModel,
+                        colorUpdateViewModel,
+                        lifecycleOwner,
+                    )
             }
         customizationOptionFloatingSheetViewMap?.get(HOME_FONT)?.let { view ->
             (view as ComposeView).apply {
@@ -915,6 +998,7 @@ constructor(private val defaultCustomizationOptionsBinder: DefaultCustomizationO
                         optionsViewModel,
                         colorUpdateViewModel,
                         lifecycleOwner,
+                        quickAffordancePickerLauncher,
                     )
                 }
         }
@@ -952,14 +1036,15 @@ constructor(private val defaultCustomizationOptionsBinder: DefaultCustomizationO
         customizationOptionFloatingSheetViewMap
             ?.get(ThemePickerHomeCustomizationOption.APP_ICONS)
             ?.let {
-                AppIconFloatingSheetBinder.bind(
-                    it,
-                    optionsViewModel,
-                    iconStyleViewUtil,
-                    colorUpdateViewModel,
-                    lifecycleOwner,
-                    Dispatchers.IO,
-                )
+                appIconFloatingSheetBinding =
+                    AppIconFloatingSheetBinder.bind(
+                        it,
+                        optionsViewModel,
+                        iconStyleViewUtil,
+                        colorUpdateViewModel,
+                        lifecycleOwner,
+                        Dispatchers.IO,
+                    )
             }
 
         customizationOptionFloatingSheetViewMap?.get(ThemePickerHomeCustomizationOption.GRID)?.let {
@@ -970,6 +1055,16 @@ constructor(private val defaultCustomizationOptionsBinder: DefaultCustomizationO
                 lifecycleOwner,
                 Dispatchers.IO,
             )
+        }
+
+        return object : CustomizationOptionsBinding {
+            override fun onDestroy() {
+                defaultCustomizationOptionsBinding.onDestroy()
+                clockFloatingSheetBinding?.onDestroy()
+                clockFloatingSheetBinding = null
+                appIconFloatingSheetBinding?.onDestroy()
+                appIconFloatingSheetBinding = null
+            }
         }
     }
 

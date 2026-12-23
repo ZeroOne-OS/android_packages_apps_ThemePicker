@@ -14,10 +14,10 @@
      See the License for the specific language governing permissions and
      limitations under the License.
 -->
-<resources>
+<resources xmlns:android="http://schemas.android.com/apk/res/android">
 
     <!-- Main themes -->
-    <style name="CustomizationTheme" parent="@android:style/Theme.DeviceDefault.Settings">
+    <style name="CustomizationTheme" parent="CustomizationThemeBase">
         <item name="colorPrimary">?android:colorPrimary</item>
 
         <item name="android:navigationBarColor">?android:colorPrimaryDark</item>
@@ -116,7 +116,7 @@
     </style>
 
     <style name="SectionTitleTextStyle" parent="TextAppearance.SettingsLib.TitleLarge">
-        <item name="android:textColor">@color/system_on_surface</item>
+        <item name="android:textColor">@color/materialColorOnSurface</item>
         <item name="android:textDirection">locale</item>
     </style>
 
@@ -130,16 +130,16 @@
     </style>
 
     <style name="SectionSubtitleTextStyle" parent="TextAppearance.SettingsLib.BodyMedium">
-        <item name="android:textColor">@color/system_on_surface_variant</item>
+        <item name="android:textColor">@color/materialColorOnSurfaceVariant</item>
         <item name="android:textDirection">locale</item>
     </style>
 
     <style name="CustomizationOptionEntryTitleTextStyle" parent="TextAppearance.SettingsLib.TitleMedium">
-        <item name="android:textColor">@color/system_on_surface</item>
+        <item name="android:textColor">@color/materialColorOnSurface</item>
     </style>
 
     <style name="CustomizationOptionEntrySubtitleTextStyle" parent="TextAppearance.SettingsLib.BodyMedium">
-        <item name="android:textColor">@color/system_on_surface_variant</item>
+        <item name="android:textColor">@color/materialColorOnSurfaceVariant</item>
     </style>
 
     <style name="BetaTagTextStyle" parent="SectionTitleTextStyle">
@@ -150,4 +150,11 @@
         <item name="android:gravity">center</item>
     </style>
 
+    <style name="NewLabelTextStyle">
+        <item name="android:textSize">12sp</item>
+        <item name="android:background">@drawable/new_chip_background</item>
+        <item name="android:textColor">@color/materialColorOnSecondary</item>
+        <item name="android:paddingHorizontal">6dp</item>
+        <item name="android:layout_marginHorizontal">@dimen/customization_option_entry_text_margin_end</item>
+    </style>
 </resources>

@@ -21,7 +21,6 @@ import android.content.ContentValues
 import android.content.Context
 import android.database.ContentObserver
 import android.net.Uri
-import android.stats.style.StyleEnums.APP_ICON_STYLE_THEMED
 import android.stats.style.StyleEnums.APP_ICON_STYLE_UNSPECIFIED
 import com.android.customization.module.CustomizationPreferences
 import com.android.customization.module.logging.ThemesUserEventLoggerImpl.Companion.TIMEOUT
@@ -33,7 +32,6 @@ import com.android.customization.picker.icon.shared.model.ThemePickerIconStyle
 import com.android.customization.picker.iconpack.IconPackUtil
 import com.android.customization.picker.iconpack.data.repository.IconPackRepository
 import com.android.themepicker.R
-import com.android.wallpaper.config.BaseFlags
 import com.android.wallpaper.model.Screen
 import com.android.wallpaper.module.InjectorProvider
 import com.android.wallpaper.picker.common.text.ui.viewmodel.Text
@@ -259,14 +257,8 @@ constructor(
     }
 
     override suspend fun getIconStyleForLogging(): Int {
-        if (BaseFlags.get(appContext).isExtendibleThemeManager()) {
-            val iconStyle = withTimeoutOrNull(TIMEOUT) { selectedIconStyle.first() }
-            return iconStyle?.loggingId ?: APP_ICON_STYLE_UNSPECIFIED
-        } else {
-            val isThemedIconActivated =
-                withTimeoutOrNull(TIMEOUT) { isThemedIconActivated.first() } ?: false
-            return if (isThemedIconActivated) APP_ICON_STYLE_THEMED else APP_ICON_STYLE_UNSPECIFIED
-        }
+        val iconStyle = withTimeoutOrNull(TIMEOUT) { selectedIconStyle.first() }
+        return iconStyle?.loggingId ?: APP_ICON_STYLE_UNSPECIFIED
     }
 
     private fun observeShouldShowAppLabels(

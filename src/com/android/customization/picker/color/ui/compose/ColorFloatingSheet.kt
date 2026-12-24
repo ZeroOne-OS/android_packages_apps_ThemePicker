@@ -739,6 +739,7 @@ private fun DesktopColorSeedRow(
                                         R.string.wallpaper_color_title_2_desktop
                                     ColorType.HARDWARE_COLOR -> R.string.cmf_color_title_desktop
                                     ColorType.PRESET_COLOR -> R.string.preset_color_tab_2_desktop
+                                    ColorType.ZEROONE_COLOR -> R.string.preset_color_tab_3
                                 }
                             ),
                         color = colorScheme.onSurface,

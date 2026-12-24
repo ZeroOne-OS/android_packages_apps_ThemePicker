@@ -39,7 +39,7 @@ class ZeroOneColorProvider(private val context: Context) {
             val color = context.resources.getColor(colorRes, context.theme)
             val builder = ColorOptionImpl.Builder()
             builder.title = name
-            builder.seedColor = color
+            builder.seedColors = listOf(color)
             builder.source = COLOR_SOURCE_PRESET
             builder.type = ColorType.ZEROONE_COLOR
             builder.style = ThemeStyle.VIBRANT

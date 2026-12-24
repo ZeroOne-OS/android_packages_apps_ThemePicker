@@ -136,7 +136,7 @@
                 android:layout_height="wrap_content"
                 android:text="@string/clock_style_title"
                 android:textAppearance="@style/TextAppearance.DeviceDefault.Small.LabelMedium"
-                android:textColor="@color/system_on_surface_variant"
+                android:textColor="@color/materialColorOnSurfaceVariant"
                 android:lineSpacingExtra="1sp"
                 android:gravity="center_vertical"
                 android:paddingHorizontal="20dp"

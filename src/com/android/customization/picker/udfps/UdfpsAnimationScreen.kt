@@ -182,7 +182,7 @@ private fun UdfpsAnimationItem(
             text = title,
             style = MaterialTheme.typography.labelMedium,
             color = Color(
-                ContextCompat.getColor(context, WallpaperR.color.system_on_surface)
+                ContextCompat.getColor(context, com.android.systemui.dynamiccolors.R.color.materialColorOnSurface)
                     .toLong() and 0xFFFFFFFFL
             ),
             textAlign = TextAlign.Center,

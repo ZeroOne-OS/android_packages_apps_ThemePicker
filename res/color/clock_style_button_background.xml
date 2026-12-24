@@ -4,6 +4,6 @@
   ~ SPDX-License-Identifier: Apache-2.0
   -->
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:state_checked="true" android:color="@color/system_secondary" />
-    <item android:color="@color/system_secondary_container" />
+    <item android:state_checked="true" android:color="@color/materialColorSecondary" />
+    <item android:color="@color/materialColorSecondaryContainer" />
 </selector>

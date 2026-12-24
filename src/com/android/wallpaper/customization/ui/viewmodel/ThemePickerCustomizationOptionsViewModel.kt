@@ -347,6 +347,7 @@ constructor(
         } else {
             null
         }
+    }
 
     val onCustomizeHomeFontClicked: Flow<(() -> Unit)?> =
         selectedOption.map {

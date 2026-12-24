@@ -134,8 +134,6 @@ constructor(
                         for (type in order) {
                             optionMap[type]?.let { add(type to it) }
                         }
-                        ColorType.ZEROONE_COLOR to
-                            (optionMap[ColorType.ZEROONE_COLOR] ?: emptyList()),
                     }
                 }
                 // Fetching from color provider is time consuming. Start collecting Lazily to make
